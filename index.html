@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HP 76 - Padhar Food Delivery</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#dc2626" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f4f4f5; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .veg-badge { width: 14px; height: 14px; border: 1.5px solid #16a34a; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; }
+    .veg-dot { width: 6px; height: 6px; background: #16a34a; border-radius: 50%; }
+    .nonveg-badge { width: 14px; height: 14px; border: 1.5px solid #dc2626; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; }
+    .nonveg-dot { width: 6px; height: 6px; background: #dc2626; border-radius: 50%; }
+  </style>
+</head>
+<body class="text-zinc-900">
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-white shadow-xl relative pb-24 flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-zinc-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-600 text-white font-black flex items-center justify-center text-sm tracking-tight shadow-sm">
+          HP76
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight text-zinc-900">HP 76 Restaurant</h1>
+          <button onclick="openLocationModal()" class="flex items-center gap-1 text-xs text-zinc-600 font-medium">
+            <i class="fa-solid fa-location-dot text-red-600"></i>
+            <span id="current-location">Padhar Market</span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="toggle-mode-btn" onclick="openPinModal()" class="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs font-semibold text-zinc-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-user-shield text-red-600"></i> Owner
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= CUSTOMER VIEW ================= -->
+    <main id="customer-view" class="flex-1">
+      <div class="p-4 pb-2">
+        <div class="bg-gradient-to-r from-red-600 to-orange-500 rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
+          <div class="relative z-10">
+            <span class="inline-block bg-white/20 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1.5">Padhar Local Delivery</span>
+            <h2 class="text-lg font-extrabold leading-snug">Fresh &amp; Hot Food at Your Doorstep!</h2>
+            <p class="text-xs text-white/90 mt-1">Delivering across Padhar, Drang, Urla, Kunnu &amp; Ghatasni.</p>
+          </div>
+          <i class="fa-solid fa-motorcycle text-white/15 text-7xl absolute -right-2 -bottom-2"></i>
+        </div>
+      </div>
+
+      <div class="px-4 py-2 sticky top-[61px] z-20 bg-white/95 backdrop-blur">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-sm"></i>
+          <input id="search-input" type="text" oninput="renderMenu()" placeholder="Search Momos, Thali, Chowmein, Tea..."
+            class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+        </div>
+      </div>
+
+      <div id="category-bar" class="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar"></div>
+
+      <div class="px-4 pt-1 pb-6">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-sm text-zinc-800">Menu Items</h3>
+          <span id="menu-count" class="text-xs text-zinc-500"></span>
+        </div>
+        <div id="menu-list" class="space-y-3"></div>
+      </div>
+
+      <div id="latest-order-banner" class="hidden px-4 pb-6">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-emerald-800">Active Order <span id="active-order-id"></span></p>
+            <p id="active-order-status" class="text-xs text-emerald-700 mt-0.5"></p>
+          </div>
+          <button onclick="openTrackerModal()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg">Track</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= OWNER ADMIN VIEW ================= -->
+    <main id="admin-view" class="hidden flex-1 bg-zinc-50 p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base text-zinc-900">HP 76 Owner Panel</h2>
+          <p class="text-xs text-zinc-500">Add items, change prices, UPI &amp; orders</p>
+        </div>
+        <button onclick="exitAdmin()" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white text-xs font-semibold">
+          Back to App
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 bg-zinc-200 p-1 rounded-xl">
+        <button id="tab-menu-btn" onclick="switchAdminTab('menu')" class="py-2 text-xs font-bold rounded-lg bg-white text-zinc-900 shadow-sm">
+          Menu
+        </button>
+        <button id="tab-orders-btn" onclick="switchAdminTab('orders')" class="py-2 text-xs font-bold rounded-lg text-zinc-600">
+          Orders (<span id="admin-order-count">0</span>)
+        </button>
+        <button id="tab-settings-btn" onclick="switchAdminTab('settings')" class="py-2 text-xs font-bold rounded-lg text-zinc-600">
+          Settings
+        </button>
+      </div>
+
+      <!-- Menu Tab -->
+      <div id="admin-menu-tab" class="space-y-4">
+        <form id="item-form" onsubmit="saveMenuItem(event)" class="bg-white p-4 rounded-2xl border border-zinc-200 space-y-3 shadow-sm">
+          <h3 id="form-title" class="font-bold text-sm text-zinc-800">Add New Food Item</h3>
+          <input type="hidden" id="edit-item-id" />
+          <input id="item-name" required type="text" placeholder="Item Name (e.g., Paneer Momos)" class="w-full px-3 py-2 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="item-price" required type="number" min="1" placeholder="Price (₹)" class="w-full px-3 py-2 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500" />
+            <select id="item-category" class="w-full px-3 py-2 text-sm border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
+              <option value="Himachali">Himachali</option>
+              <option value="Fast Food">Fast Food</option>
+              <option value="Chinese">Chinese</option>
+              <option value="Thali & Meals">Thali & Meals</option>
+              <option value="Beverages">Beverages</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <select id="item-type" class="w-full px-3 py-2 text-sm border rounded-xl bg-white">
+              <option value="veg">Veg</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+            <input id="item-desc" type="text" placeholder="Short description" class="w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-red-700">
+              Save Item
+            </button>
+            <button type="button" onclick="resetItemForm()" class="px-4 bg-zinc-100 text-zinc-700 py-2.5 rounded-xl text-sm font-semibold">
+              Clear
+            </button>
+          </div>
+        </form>
+
+        <div class="space-y-2.5">
+          <h3 class="font-bold text-sm text-zinc-800">Current Menu Items</h3>
+          <div id="admin-menu-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Orders Tab -->
+      <div id="admin-orders-tab" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-zinc-800">Order History</h3>
+          <button onclick="clearOrders()" class="text-xs font-semibold text-red-600 hover:underline">Clear All</button>
+        </div>
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Settings Tab -->
+      <div id="admin-settings-tab" class="hidden space-y-3">
+        <form onsubmit="saveSettings(event)" class="bg-white p-4 rounded-2xl border border-zinc-200 space-y-3 shadow-sm">
+          <h3 class="font-bold text-sm text-zinc-800">WhatsApp &amp; UPI Payment Settings</h3>
+          <div>
+            <label class="text-xs font-semibold text-zinc-600">WhatsApp Number (with 91)</label>
+            <input id="set-whatsapp" type="text" placeholder="919816000000" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-zinc-600">Merchant UPI ID (for GPay/PhonePe/Paytm)</label>
+            <input id="set-upi" type="text" placeholder="hp76padhar@okaxis" class="w-full mt-1 px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <button type="submit" class="w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold">
+            Save Settings
+          </button>
+          <p id="settings-saved-msg" class="hidden text-xs text-emerald-700 font-semibold text-center">Settings saved!</p>
+        </form>
+      </div>
+    </main>
+
+    <!-- Floating Cart Bar -->
+    <div id="cart-bar" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[424px] z-40">
+      <button onclick="openCheckoutModal()" class="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-3.5 rounded-2xl shadow-lg flex items-center justify-between">
+        <div class="text-left">
+          <p id="cart-count-text" class="text-[11px] uppercase tracking-wider font-semibold text-white/90">0 ITEMS</p>
+          <p id="cart-total-text" class="text-base font-extrabold">₹0</p>
+        </div>
+        <span class="font-bold text-sm flex items-center gap-1.5">View Cart &amp; Pay <i class="fa-solid fa-arrow-right"></i></span>
+      </button>
+    </div>
+
+    <!-- Modals -->
+    <div id="location-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base">Select Delivery Area</h3>
+          <button onclick="closeModal('location-modal')" class="text-zinc-400 hover:text-zinc-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div id="village-options" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+
+    <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base">Owner Login</h3>
+          <button onclick="closeModal('pin-modal')" class="text-zinc-400"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-xs text-zinc-500">Enter 4-digit Owner PIN (Default: <b>7676</b>)</p>
+        <input id="owner-pin-input" type="password" maxlength="4" placeholder="••••"
+          class="w-full text-center tracking-[0.5em] text-xl font-bold py-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500" />
+        <p id="pin-error" class="hidden text-xs text-red-600 font-semibold text-center">Wrong PIN! Try 7676.</p>
+        <button onclick="verifyPin()" class="w-full bg-red-600 text-white py-2.5 rounded-xl font-bold text-sm">Unlock Admin Panel</button>
+      </div>
+    </div>
+
+    <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <h3 class="font-bold text-base">Your Order — HP 76</h3>
+          <button onclick="closeModal('checkout-modal')" class="text-zinc-400 hover:text-zinc-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div id="cart-items-list" class="space-y-2.5"></div>
+        <div class="bg-zinc-50 rounded-xl p-3 space-y-1.5 text-xs">
+          <div class="flex justify-between"><span>Item Total</span><span id="bill-subtotal" class="font-semibold">₹0</span></div>
+          <div class="flex justify-between"><span>Delivery Fee (<span id="bill-village"></span>)</span><span id="bill-delivery" class="font-semibold">₹20</span></div>
+          <div class="flex justify-between font-bold text-sm border-t pt-1.5 mt-1.5"><span>Grand Total</span><span id="bill-total">₹0</span></div>
+        </div>
+        <div class="space-y-2.5">
+          <h4 class="font-bold text-xs uppercase text-zinc-500 tracking-wider">Delivery Details</h4>
+          <input id="cust-name" type="text" placeholder="Your Name" class="w-full px-3 py-2 text-sm border rounded-xl" />
+          <input id="cust-phone" type="tel" placeholder="Mobile Number (10 digits)" class="w-full px-3 py-2 text-sm border rounded-xl" />
+          <input id="cust-landmark" type="text" placeholder="Village / Near Landmark (e.g., Near Bus Stand)" class="w-full px-3 py-2 text-sm border rounded-xl" />
+        </div>
+        <div class="space-y-2">
+          <h4 class="font-bold text-xs uppercase text-zinc-500 tracking-wider">Payment Method</h4>
+          <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer">
+            <input type="radio" name="payment" value="Online (UPI / GPay / PhonePe)" checked class="accent-red-600" />
+            <div class="text-xs">
+              <p class="font-bold text-zinc-800">Online Payment (UPI Deep Link + QR)</p>
+              <p class="text-zinc-500">Opens GPay, PhonePe, Paytm or BHIM</p>
+            </div>
+          </label>
+          <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer">
+            <input type="radio" name="payment" value="Cash on Delivery" class="accent-red-600" />
+            <div class="text-xs">
+              <p class="font-bold text-zinc-800">Cash on Delivery (COD)</p>
+              <p class="text-zinc-500">Pay cash when food arrives</p>
+            </div>
+          </label>
+        </div>
+        <button onclick="placeOrder()" class="w-full bg-red-600 hover:bg-red-700 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md">
+          Place Order
+        </button>
+      </div>
+    </div>
+
+    <div id="tracker-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold text-emerald-600 uppercase">Order Confirmed</span>
+            <h3 id="tracker-order-id" class="font-extrabold text-lg">#HP76-101</h3>
+          </div>
+          <button onclick="closeModal('tracker-modal')" class="text-zinc-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div id="tracker-steps" class="space-y-2 text-xs"></div>
+
+        <div id="upi-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-center space-y-2">
+          <p class="text-xs font-bold text-indigo-900">UPI Payment: <span id="upi-display"></span></p>
+          <img id="upi-qr-img" src="" alt="UPI QR Code" class="w-36 h-36 mx-auto rounded-xl bg-white p-1.5 border" />
+          <button onclick="copyUpi()" class="text-[11px] font-bold text-indigo-700 underline">Copy UPI ID</button>
+          <a id="upi-btn" href="#"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-mobile-screen-button"></i> Open UPI App
+          </a>
+        </div>
+
+        <a id="whatsapp-btn" href="#" target="_blank"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-lg"></i> Send Order on WhatsApp
+        </a>
+        <button onclick="closeModal('tracker-modal')" class="w-full py-2.5 rounded-xl bg-zinc-100 text-zinc-700 text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    const OWNER_PIN = '7676';
+    const defaultSettings = { whatsapp: '919816000000', upi: 'hp76padhar@okaxis' };
+    let settings = JSON.parse(localStorage.getItem('hp76_settings')) || defaultSettings;
+
+    const villages = [
+      { name: 'Padhar Market', fee: 20 },
+      { name: 'Drang', fee: 30 },
+      { name: 'Urla', fee: 30 },
+      { name: 'Kunnu', fee: 40 },
+      { name: 'Ghatasni', fee: 45 },
+      { name: 'Narla', fee: 35 }
+    ];
+
+    const defaultMenu = [
+      { id: 1, name: 'Himachali Siddu (Desi Ghee)', price: 80, category: 'Himachali', type: 'veg', desc: 'Steamed wheat bread with walnut stuffing & ghee', inStock: true },
+      { id: 2, name: 'Veg Steamed Momos (8 pcs)', price: 70, category: 'Fast Food', type: 'veg', desc: 'Served hot with spicy red chutney', inStock: true },
+      { id: 3, name: 'Chicken Momos (8 pcs)', price: 110, category: 'Fast Food', type: 'nonveg', desc: 'Juicy minced chicken momos with chutney', inStock: true },
+      { id: 4, name: 'HP 76 Special Veg Thali', price: 150, category: 'Thali & Meals', type: 'veg', desc: 'Dal, Sabzi, Paneer, Rice, 3 Roti & Salad', inStock: true },
+      { id: 5, name: 'Veg Chowmein (Full)', price: 90, category: 'Chinese', type: 'veg', desc: 'Stir-fried noodles with fresh veggies', inStock: true },
+      { id: 6, name: 'Aloo Paratha with Curd', price: 70, category: 'Thali & Meals', type: 'veg', desc: '2 stuffed parathas served with butter & curd', inStock: true },
+      { id: 7, name: 'Masala Chai', price: 25, category: 'Beverages', type: 'veg', desc: 'Hot ginger & cardamom tea', inStock: true },
+      { id: 8, name: 'Cold Coffee', price: 80, category: 'Beverages', type: 'veg', desc: 'Chilled creamy coffee', inStock: true }
+    ];
+
+    let menu = JSON.parse(localStorage.getItem('hp76_menu')) || defaultMenu;
+    let orders = JSON.parse(localStorage.getItem('hp76_orders')) || [];
+    let cart = {};
+    let selectedCategory = 'All';
+    let selectedVillage = villages[0];
+    let latestOrder = orders[0] || null;
+
+    function saveData() {
+      localStorage.setItem('hp76_menu', JSON.stringify(menu));
+      localStorage.setItem('hp76_orders', JSON.stringify(orders));
+      localStorage.setItem('hp76_settings', JSON.stringify(settings));
+    }
+
+    function renderCategories() {
+      const cats = ['All', ...new Set(menu.map(i => i.category))];
+      const bar = document.getElementById('category-bar');
+      bar.innerHTML = cats.map(cat => `
+        <button onclick="selectedCategory='${cat}'; renderCategories(); renderMenu();"
+          class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${selectedCategory === cat ? 'bg-red-600 text-white border-red-600' : 'bg-white text-zinc-700 border-zinc-200'}">
+          ${cat}
+        </button>
+      `).join('');
+    }
+
+    function renderMenu() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const filtered = menu.filter(item =>
+        (selectedCategory === 'All' || item.category === selectedCategory) &&
+        (item.name.toLowerCase().includes(q) || (item.desc || '').toLowerCase().includes(q))
+      );
+      document.getElementById('menu-count').innerText = `${filtered.length} items`;
+      const list = document.getElementById('menu-list');
+      list.innerHTML = filtered.map(item => {
+        const qty = cart[item.id] || 0;
+        const badge = item.type === 'veg'
+          ? '<span class="veg-badge"><span class="veg-dot"></span></span>'
+          : '<span class="nonveg-badge"><span class="nonveg-dot"></span></span>';
+        return `
+          <div class="bg-white border border-zinc-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 ${!item.inStock ? 'opacity-60' : ''}">
+            <div class="flex-1">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                ${badge}
+                <span class="text-[11px] text-zinc-500 font-medium">${item.category}</span>
+                ${!item.inStock ? '<span class="text-[10px] bg-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded font-bold">Out of Stock</span>' : ''}
+              </div>
+              <h4 class="font-bold text-sm text-zinc-900">${item.name}</h4>
+              <p class="text-xs text-zinc-500 mt-0.5">${item.desc || ''}</p>
+              <p class="font-extrabold text-sm text-zinc-900 mt-1.5">₹${item.price}</p>
+            </div>
+            <div>
+              ${!item.inStock ? `<button disabled class="px-3 py-1.5 rounded-xl bg-zinc-100 text-zinc-400 text-xs font-bold">N/A</button>` :
+                qty === 0
+                  ? `<button onclick="updateCart(${item.id}, 1)" class="px-4 py-1.5 rounded-xl border border-red-600 text-red-600 hover:bg-red-50 text-xs font-bold">ADD +</button>`
+                  : `<div class="flex items-center bg-red-600 text-white rounded-xl overflow-hidden">
+                       <button onclick="updateCart(${item.id}, -1)" class="px-2.5 py-1.5 font-bold text-sm">−</button>
+                       <span class="px-2 text-xs font-bold">${qty}</span>
+                       <button onclick="updateCart(${item.id}, 1)" class="px-2.5 py-1.5 font-bold text-sm">+</button>
+                     </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="text-center text-xs text-zinc-400 py-8">No items found.</p>';
+    }
+
+    function updateCart(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      renderMenu();
+      updateCartBar();
+    }
+
+    function getCartSummary() {
+      let count = 0, subtotal = 0, items = [];
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = menu.find(m => m.id == id);
+        if (item) {
+          count += qty;
+          subtotal += item.price * qty;
+          items.push({ ...item, qty });
+        }
+      }
+      return { count, subtotal, items, total: subtotal + selectedVillage.fee };
+    }
+
+    function updateCartBar() {
+      const { count, subtotal } = getCartSummary();
+      const bar = document.getElementById('cart-bar');
+      if (count > 0 && !document.getElementById('customer-view').classList.contains('hidden')) {
+        bar.classList.remove('hidden');
+        document.getElementById('cart-count-text').innerText = `${count} ITEM${count > 1 ? 'S' : ''}`;
+        document.getElementById('cart-total-text').innerText = `₹${subtotal}`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function openLocationModal() {
+      document.getElementById('village-options').innerHTML = villages.map(v => `
+        <button onclick="selectVillage('${v.name}')" class="p-3 rounded-xl border text-left ${selectedVillage.name === v.name ? 'border-red-600 bg-red-50' : 'border-zinc-200'}">
+          <p class="font-bold text-xs">${v.name}</p>
+          <p class="text-[11px] text-zinc-500">Delivery: ₹${v.fee}</p>
+        </button>
+      `).join('');
+      document.getElementById('location-modal').classList.remove('hidden');
+    }
+
+    function selectVillage(name) {
+      selectedVillage = villages.find(v => v.name === name) || villages[0];
+      document.getElementById('current-location').innerText = selectedVillage.name;
+      closeModal('location-modal');
+    }
+
+    function openCheckoutModal() {
+      const { items, subtotal, total } = getCartSummary();
+      if (!items.length) return;
+      document.getElementById('cart-items-list').innerHTML = items.map(i => `
+        <div class="flex items-center justify-between text-sm">
+          <div>
+            <p class="font-semibold text-zinc-800">${i.name}</p>
+            <p class="text-xs text-zinc-500">₹${i.price} × ${i.qty}</p>
+          </div>
+          <span class="font-bold">₹${i.price * i.qty}</span>
+        </div>
+      `).join('');
+      document.getElementById('bill-subtotal').innerText = `₹${subtotal}`;
+      document.getElementById('bill-village').innerText = selectedVillage.name;
+      document.getElementById('bill-delivery').innerText = `₹${selectedVillage.fee}`;
+      document.getElementById('bill-total').innerText = `₹${total}`;
+      document.getElementById('checkout-modal').classList.remove('hidden');
+    }
+
+    function placeOrder() {
+      const name = document.getElementById('cust-name').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
+      const landmark = document.getElementById('cust-landmark').value.trim();
+      const payment = document.querySelector('input[name="payment"]:checked').value;
+      if (!name || !phone || !landmark) {
+        alert('Please fill Name, Mobile Number and Landmark.');
+        return;
+      }
+      const { items, subtotal, total } = getCartSummary();
+      const orderId = 'HP76-' + Math.floor(1000 + Math.random() * 9000);
+      const order = {
+        id: orderId,
+        customer: name,
+        phone,
+        village: selectedVillage.name,
+        landmark,
+        payment,
+        items,
+        subtotal,
+        deliveryFee: selectedVillage.fee,
+        total,
+        status: 'Order Received',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      orders.unshift(order);
+      latestOrder = order;
+      cart = {};
+      saveData();
+      updateCartBar();
+      renderMenu();
+      renderLatestOrderBanner();
+      closeModal('checkout-modal');
+      openTrackerModal();
+    }
+
+    function renderLatestOrderBanner() {
+      const banner = document.getElementById('latest-order-banner');
+      if (latestOrder) {
+        banner.classList.remove('hidden');
+        document.getElementById('active-order-id').innerText = '#' + latestOrder.id;
+        document.getElementById('active-order-status').innerText = latestOrder.status;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function openTrackerModal() {
+      if (!latestOrder) return;
+      document.getElementById('tracker-order-id').innerText = '#' + latestOrder.id;
+      const steps = ['Order Received', 'Preparing Food', 'Out for Delivery', 'Delivered'];
+      const activeIdx = steps.indexOf(latestOrder.status);
+      document.getElementById('tracker-steps').innerHTML = steps.map((s, idx) => `
+        <div class="flex items-center gap-3">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${idx <= activeIdx ? 'bg-emerald-600 text-white' : 'bg-zinc-200 text-zinc-500'}">
+            ${idx <= activeIdx ? '<i class="fa-solid fa-check"></i>' : idx + 1}
+          </div>
+          <span class="${idx <= activeIdx ? 'font-bold text-zinc-900' : 'text-zinc-400'}">${s}</span>
+        </div>
+      `).join('');
+
+      const upiBox = document.getElementById('upi-box');
+      if (latestOrder.payment.includes('Online')) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent('HP 76 Restaurant')}&am=${latestOrder.total}&cu=INR&tn=${encodeURIComponent('Order ' + latestOrder.id)}`;
+        document.getElementById('upi-display').innerText = `${settings.upi} (₹${latestOrder.total})`;
+        document.getElementById('upi-btn').href = upiUrl;
+        document.getElementById('upi-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
+        upiBox.classList.remove('hidden');
+      } else {
+        upiBox.classList.add('hidden');
+      }
+
+      const itemText = latestOrder.items.map(i => `${i.name} x${i.qty}`).join(', ');
+      const msg = encodeURIComponent(`New Order #${latestOrder.id} - HP 76\nName: ${latestOrder.customer}\nPhone: ${latestOrder.phone}\nArea: ${latestOrder.village} (${latestOrder.landmark})\nItems: ${itemText}\nTotal: ₹${latestOrder.total}\nPayment: ${latestOrder.payment}`);
+      document.getElementById('whatsapp-btn').href = `https://wa.me/${settings.whatsapp}?text=${msg}`;
+      document.getElementById('tracker-modal').classList.remove('hidden');
+    }
+
+    function copyUpi() {
+      navigator.clipboard?.writeText(settings.upi);
+      alert('UPI ID copied: ' + settings.upi);
+    }
+
+    function openPinModal() {
+      document.getElementById('owner-pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
+    }
+
+    function verifyPin() {
+      if (document.getElementById('owner-pin-input').value === OWNER_PIN) {
+        closeModal('pin-modal');
+        document.getElementById('customer-view').classList.add('hidden');
+        document.getElementById('admin-view').classList.remove('hidden');
+        document.getElementById('cart-bar').classList.add('hidden');
+        renderAdminMenu();
+        renderAdminOrders();
+        loadSettingsForm();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    }
+
+    function exitAdmin() {
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('customer-view').classList.remove('hidden');
+      renderCategories();
+      renderMenu();
+      updateCartBar();
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById('admin-menu-tab').classList.toggle('hidden', tab !== 'menu');
+      document.getElementById('admin-orders-tab').classList.toggle('hidden', tab !== 'orders');
+      document.getElementById('admin-settings-tab').classList.toggle('hidden', tab !== 'settings');
+      document.getElementById('tab-menu-btn').className = `py-2 text-xs font-bold rounded-lg ${tab === 'menu' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`;
+      document.getElementById('tab-orders-btn').className = `py-2 text-xs font-bold rounded-lg ${tab === 'orders' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`;
+      document.getElementById('tab-settings-btn').className = `py-2 text-xs font-bold rounded-lg ${tab === 'settings' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`;
+      if (tab === 'orders') renderAdminOrders();
+      if (tab === 'settings') loadSettingsForm();
+    }
+
+    function loadSettingsForm() {
+      document.getElementById('set-whatsapp').value = settings.whatsapp || '';
+      document.getElementById('set-upi').value = settings.upi || '';
+      document.getElementById('settings-saved-msg').classList.add('hidden');
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      settings.whatsapp = document.getElementById('set-whatsapp').value.trim() || defaultSettings.whatsapp;
+      settings.upi = document.getElementById('set-upi').value.trim() || defaultSettings.upi;
+      saveData();
+      document.getElementById('settings-saved-msg').classList.remove('hidden');
+    }
+
+    function saveMenuItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-item-id').value;
+      const itemObj = {
+        id: id ? Number(id) : Date.now(),
+        name: document.getElementById('item-name').value.trim(),
+        price: Number(document.getElementById('item-price').value),
+        category: document.getElementById('item-category').value,
+        type: document.getElementById('item-type').value,
+        desc: document.getElementById('item-desc').value.trim(),
+        inStock: true
+      };
+      if (id) {
+        const idx = menu.findIndex(m => m.id == id);
+        if (idx > -1) {
+          itemObj.inStock = menu[idx].inStock;
+          menu[idx] = itemObj;
+        }
+      } else {
+        menu.unshift(itemObj);
+      }
+      saveData();
+      resetItemForm();
+      renderAdminMenu();
+    }
+
+    function editMenuItem(id) {
+      const item = menu.find(m => m.id == id);
+      if (!item) return;
+      document.getElementById('edit-item-id').value = item.id;
+      document.getElementById('item-name').value = item.name;
+      document.getElementById('item-price').value = item.price;
+      document.getElementById('item-category').value = item.category;
+      document.getElementById('item-type').value = item.type;
+      document.getElementById('item-desc').value = item.desc || '';
+      document.getElementById('form-title').innerText = 'Edit Food Item';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleStock(id) {
+      const item = menu.find(m => m.id == id);
+      if (item) {
+        item.inStock = !item.inStock;
+        saveData();
+        renderAdminMenu();
+      }
+    }
+
+    function deleteMenuItem(id) {
+      if (!confirm('Delete this item from menu?')) return;
+      menu = menu.filter(m => m.id != id);
+      saveData();
+      renderAdminMenu();
+    }
+
+    function resetItemForm() {
+      document.getElementById('item-form').reset();
+      document.getElementById('edit-item-id').value = '';
+      document.getElementById('form-title').innerText = 'Add New Food Item';
+    }
+
+    function renderAdminMenu() {
+      document.getElementById('admin-menu-list').innerHTML = menu.map(item => `
+        <div class="bg-white p-3 rounded-xl border border-zinc-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-sm">${item.name}</p>
+            <p class="text-xs text-zinc-500">₹${item.price} • ${item.category} • ${item.inStock ? '<span class="text-emerald-600 font-semibold">In Stock</span>' : '<span class="text-red-600 font-semibold">Out of Stock</span>'}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="toggleStock(${item.id})" class="px-2 py-1 rounded-lg bg-zinc-100 text-[11px] font-bold">${item.inStock ? 'Hide' : 'Show'}</button>
+            <button onclick="editMenuItem(${item.id})" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-[11px] font-bold">Edit</button>
+            <button onclick="deleteMenuItem(${item.id})" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminOrders() {
+      document.getElementById('admin-order-count').innerText = orders.length;
+      const list = document.getElementById('admin-orders-list');
+      if (!orders.length) {
+        list.innerHTML = '<p class="text-center text-xs text-zinc-400 py-8">No orders yet.</p>';
+        return;
+      }
+      list.innerHTML = orders.map(o => `
+        <div class="bg-white p-3.5 rounded-2xl border border-zinc-200 space-y-2 text-xs">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="font-extrabold text-sm">#${o.id} • ₹${o.total}</p>
+              <p class="text-zinc-600">${o.customer} (${o.phone}) • ${o.time}</p>
+              <p class="text-zinc-500">${o.village} — ${o.landmark}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">${o.payment.includes('Online') ? 'Online' : 'COD'}</span>
+          </div>
+          <p class="text-zinc-700 border-t pt-2">${o.items.map(i => `${i.name} ×${i.qty}`).join(', ')}</p>
+          <select onchange="updateOrderStatus('${o.id}', this.value)" class="w-full p-2 border rounded-xl font-bold bg-zinc-50">
+            ${['Order Received', 'Preparing Food', 'Out for Delivery', 'Delivered'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function clearOrders() {
+      if (!confirm('Clear all saved orders?')) return;
+      orders = [];
+      latestOrder = null;
+      saveData();
+      renderAdminOrders();
+      renderLatestOrderBanner();
+    }
+
+    function updateOrderStatus(id, status) {
+      const o = orders.find(x => x.id === id);
+      if (o) {
+        o.status = status;
+        if (latestOrder && latestOrder.id === id) latestOrder.status = status;
+        saveData();
+        renderLatestOrderBanner();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    renderCategories();
+    renderMenu();
+    renderLatestOrderBanner();
+    document.getElementById('admin-order-count').innerText = orders.length;
+  </script>
+</body>
+</html>

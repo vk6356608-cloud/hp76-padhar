@@ -1,0 +1,9 @@
+{
+  "name": "HP 76 - Padhar Food Delivery",
+  "short_name": "HP 76",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#dc2626",
+  "description": "Online food delivery app for HP 76 Restaurant in Padhar, Mandi (HP)."
+}
